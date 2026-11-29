@@ -17,7 +17,7 @@
 
 # This font is widely installed, provides lots of unicode glyphs, right-to-left
 # text rendering and scalability on retina/hidpi displays (thanks to pango)
-#font pango:DejaVu Sans Mono 8
+#font pango:DejaVu Sans Mono 12
 font pango:Terminus 12
 
 # Before i3 v4.8, we used to recommend this one as the default:
@@ -122,7 +122,7 @@ set $workspace4 "4 "
 set $workspace5 "5 "
 set $workspace6 "6 "
 set $workspace7 "7 "
-set $workspace8 "8 "
+set $workspace8 "8 "
 set $workspace9 "9 "
 set $workspace10 "10 "
 
@@ -152,24 +152,63 @@ bindsym Mod4+Shift+9 move container to workspace $workspace9
 bindsym Mod4+Shift+0 move container to workspace $workspace10
 
 # default workspaces
+assign [class="^firefox"]→ $workspace1
+assign [class="^JDownloader"]→ $workspace1
 assign [class="^Google-chrome"]→ $workspace2
-assign [class="^Franz"]→ $workspace9 
+assign [class="^Cursor"]→ $workspace6
+assign [class="^Nautilus"]→ $workspace5
+assign [class="^Thunar"]→ $workspace5
+assign [class="^Arandr"]→ $workspace9 
+assign [class="^Transmission-gtk"]→ $workspace9 
 assign [class="^Spotify"]→ $workspace10
+
+
+#monitor
+
+set $mon1 "eDP-1"
+set $mon2 "DP-2-2-2-1"
+set $mon3 "DP-2-2-1"	
+# HPD-forced recovery drives the dock in SST, where the MST names above do not
+# exist and the single recovered monitor shows up as plain DP-2.
+set $monkvm "DP-2"
+
+#default workspace to monitor
+# Outputs are tried left to right, so each workspace falls back to the forced
+# monitor and finally to the laptop panel.
+
+workspace $workspace1  output $mon3 $monkvm $mon1
+workspace $workspace2  output $mon2 $monkvm $mon1
+workspace $workspace5  output $mon2 $monkvm $mon1
+workspace $workspace6  output $mon2
+workspace $workspace8  output $mon1
+workspace $workspace9  output $mon1
+workspace $workspace10  output $mon1
+
 
 # reload the configuration file
 bindsym Mod4+Shift+c reload
 # restart i3 inplace (preserves your layout/session, can be used to upgrade i3)
-bindsym Mod4+Shift+r restart
+# Also reconfigures the monitors first, as a manual fallback for when the dock
+# watcher never fired or left a stale layout. Uses ';' so i3 still restarts if
+# the monitor pass fails.
+bindsym Mod4+Shift+r exec --no-startup-id "$HOME/.config/i3/scripts/monitors-refresh.sh; i3-msg restart"
 # exit i3 (logs you out of your X session)
 #bindsym Mod4+Shift+e exec "i3-nagbar -t warning -m 'You pressed the exit shortcut. Do you really want to exit i3? This will end your X session.' -b 'Yes, exit i3' 'i3-msg exit'"
-bindsym Mod4+Shift+e exec dm-tool lock
+#bindsym Mod4+Shift+e exec dm-tool lock
 # resize window (you can also use the mouse for that)
+# ----------------------------------------------------------------------------------------------------------------------
+# COLOR WINDOWS 
+# ----------------------------------------------------------------------------------------------------------------------
 set $bg-color 	         #00001a
 set $inactive-bg-color   #2f343f
 set $text-color          #f3f4f5
 set $inactive-text-color #676E7D
 set $urgent-bg-color     #E53935
 
+# ----------------------------------------------------------------------------------------------------------------------
+# RESIZE WINDOWS PROGRAM
+# ----------------------------------------------------------------------------------------------------------------------
+bindsym Mod4+r mode "resize"
 
 mode "resize" {
         # These bindings trigger as soon as you enter the resize mode
@@ -194,7 +233,6 @@ mode "resize" {
         bindsym Escape mode "default"
 }
 
-bindsym Mod4+r mode "resize"
 
 #new_window 1pixel
 #new_float  1pixel
@@ -208,10 +246,9 @@ bindsym Mod4+o open border none
 bindsym --release button2 kill
 
 # enable floating mode for all wine windows
-for_window [class="Nautilus"] floating enable
-for_window [class="TeamViewer"] floating enable
-
-
+# ----------------------------------------------------------------------------------------------------------------------
+# FLOATIND CONFIG IN PROGRAM
+# ----------------------------------------------------------------------------------------------------------------------
 floating_minimum_size 100 x 100
 floating_maximum_size -1 x -1
 
@@ -225,89 +262,85 @@ for_window [class="lxappearance"] resize set 800x600
 for_window [class="lxappearance"] floating enable
 
 for_window [class="Transmission-gtk"] resize set 500x300
-for_window [class="Transmission-gtk"] floating enable
+#for_window [class="Transmission-gtk"] floating enable
 
 for_window [class="file-roller"] resize set 800x600
 for_window [class="file-roller"] floating enable
 
 for_window [class="Gnome-system-monitor"] resize set 500x300
 for_window [class="Gnome-system-monitor"] floating enable
-
 for_window [class="Gnome-calculator"] floating enable
+for_window [class="Cisco"] floating enable
+for_window [class="one.signum.app.App"] floating enable
+for_window [class="one.signum.ks.app.App"] floating enable
+for_window [class="TeamViewer"] floating enable
 
-for_window [class="Vpnui"] floating enable
-
+# ----------------------------------------------------------------------------------------------------------------------
+# ASSIGN PROGRAM TO SPECIFC WORKSPACE
+# ----------------------------------------------------------------------------------------------------------------------
 for_window [class="Google-chrome"] move window to workspace $workspace2
+for_window [class="Cursor"] move window to workspace $workspace6
 for_window [class="Geany"] move window to workspace $workspace4
+for_window [class="Nautilus"] move window to workspace $workspace5
+for_window [class="JDownloader"] move window to workspace $workspace1
+for_window [class="Arandr"] move window to workspace $workspace9
+for_window [class="Transmission-gtk"] move window to workspace $workspace9
 for_window [class="Franz"] move window to workspace $workspace9
 for_window [class="Spotify"] move window to workspace $workspace10
-# enable floating mode for all XTerm windows
-#for_window [class="XTerm"] floating enable
 
 #audio
-bindsym XF86AudioRaiseVolume exec "pactl set-sink-mute 0 false ; pactl set-sink-volume 0 +1%"
-bindsym XF86AudioLowerVolume exec "pactl set-sink-mute 0 false ; pactl set-sink-volume 0 -2%"
-bindsym XF86AudioMute exec "pactl set-sink-mute 0 toggle"
+# bindsym XF86AudioRaiseVolume exec "pactl set-sink-mute 0 false ; pactl set-sink-volume 0 +1%"
+# bindsym XF86AudioLowerVolume exec "pactl set-sink-mute 0 false ; pactl set-sink-volume 0 -2%"
+# bindsym XF86AudioMute exec "pactl set-sink-mute 0 toggle"
 
-# Media player controls
-bindsym XF86AudioPlay exec playerctl play-pause
-bindsym XF86AudioNext exec playerctl next
-bindsym XF86AudioPrev exec playerctl previous
+# # Media player controls
+# bindsym XF86AudioPlay exec playerctl play-pause
+# bindsym XF86AudioNext exec playerctl next
+# bindsym XF86AudioPrev exec playerctl previous
 
 
 # Amount to increase/decrease brightness
 set $brightness_step 100
 
-#bindsym XF86MonBrightnessUp exec "/usr/local/bin/brightness" $brightness_step 
-#bindsym XF86MonBrightnessDown exec "/usr/local/bin/brightness" $brightness_step 
 
-# class                 border  bground text    indicator child_border
+# colors
 client.focused          #4C7899 #285577 #FFFFFF #2E9EF4   #285577
 client.focused_inactive #333333 #5F676A #FFFFFF #484E50   #5F676A
 client.unfocused        #333333 #222222 #888888 #292D2E   #222222
 client.urgent           #2F343A #900000 #FFFFFF #900000   #900000
 client.placeholder      #000000 #0C0C0C #FFFFFF #000000   #0C0C0C
 
-# Start i3bar to display a workspace bar (plus the system information i3status
-# finds out, if available)
-#bar {
-#     position top
-#	##font pango:terminus 8
-#
-#     colors {
-#	# Whole color settings
-#	statusline  #3BBCA7
-#	background	#02080A
-#	separator   #105275
-#
-#    # Type				border  background font
-#	focused_workspace	#7F7F7F #051929 #E31156
-#    active_workspace	#4F1443 #051929 #B40026
-#    inactive_workspace	#A2B8A6 #191919	#696f89
-#    urgent_workspace    #FF006B #191919	#c7a551
-# 
-#   }
-#        status_command i3status --config ~/.config/i3/i3status.conf 
-#}
+# ----------------------------------------------------------------------------------------------------------------------
+# BUMBLEBEE STATUS MENU
+# ----------------------------------------------------------------------------------------------------------------------
+
 bar {
-#	font pango:Inconsolata 10
+#	font pango:Inconsolata 10R
 	position top
 #	tray_output none
-	status_command $HOME/.bin/scripts/bumblebee-status/bumblebee-status -m spotify disk cpu memory nic battery bluetooth pasink pasource datetime  apt -p time.format="%H:%M" -t iceberg
+	status_command $HOME/.config/i3/bumblebee-status/bumblebee-status \
+	        -m spotify disk cpu memory  battery pasink pasource datetime \
+                -p root.path=/ time.format="%H:%M CW %V" date.format="%a, %b %d %Y"\
+		-t iceberg
+		# -p time.format="%H:%M" \
 }
 # ----------------------------------------------------------------------------------------------------------------------
-# quick power menu
+# QUICK POWER MENU
 # ----------------------------------------------------------------------------------------------------------------------
 #
-set $mode_system System [d]ark [l]ock,[e]logout, [s]uspend, [h]ibernate, [r]eboot, [p]owerdown
+set $Locker i3lock && sleep 1
+
+set $mode_system System [d]ark [l]ock [a]utorandr [e]logout, [s]uspend, [h]ibernate, [r]eboot, [p]owerdown
 mode "$mode_system" {
     bindsym d exec --no-startup-id xset dpms force off, mode "default"
-    bindsym l mode "default", exec --no-startup-id $HOME/.bin/scripts/i3exit lock
-    bindsym e mode "default", exec --no-startup-id $HOME/.bin/scripts/i3exit logout
-    bindsym s mode "default", exec --no-startup-id $HOME/.bin/scripts/i3exit suspend
-    bindsym h mode "default", exec --no-startup-id $HOME/.bin/scripts/i3exit hibernate
-    bindsym r mode "default", exec --no-startup-id $HOME/.bin/scripts/i3exit reboot
-    bindsym p mode "default", exec --no-startup-id $HOME/.bin/scripts/i3exit shutdown
+    bindsym l mode "default", exec betterlockscreen -l blur
+    bindsym a mode "default", exec --no-startup-id /home/jokerlight/.config/i3/scripts/dock-kvm-recover.sh
+    bindsym e mode "default", exec --no-startup-id i3-msg exit, mode "default"
+    bindsym s mode "default", exec --no-startup-id $Locker && systemctl suspend, mode "default"
+    bindsym h mode "default", exec --no-startup-id $Locker && systemctl hibernate, mode "default"
+    bindsym r mode "default", exec --no-startup-id systemctl reboot, mode "default"
+    bindsym p mode "default", exec --no-startup-id systemctl poweroff -i, mode "default"
+        
 
     # back to normal: Enter or Escape
     bindsym Return mode "default"
@@ -315,35 +348,56 @@ mode "$mode_system" {
 }
 bindsym Mod4+P mode "$mode_system"
 
-#######################################################################
-# automatically start i3-config-wizard to offer the user to create a
-# keysym-based config which used their favorite modifier (alt or windows)
-#
-# i3-config-wizard will not launch if there already is a config file
-# in ~/.i3/config.
-#
-# Please remove the following exec line:
-#######################################################################
-#####exec i3-config-wizard
+# ----------------------------------------------------------------------------------------------------------------------
+# INITIAL LOAD PROGRAM
+# ----------------------------------------------------------------------------------------------------------------------
 exec_always --no-startup-id nm-applet
 exec_always --no-startup-id blueman-applet
 exec_always --no-startup-id flameshot
-exec_always --no-startup-id compton
-exec_always --no-startup-id franz
-exec_always --no-startup-id spotify
-exec_always --no-startup-id google-chrome
-exec_always --no-startup-id brightness-controller
+exec --no-startup-id ~/.config/i3/scripts/usage-monitor-autostart.sh
+# exec_always --no-startup-id compton
 
-# screenshot
-bindsym --release Print exec --no-startup-id "maim -p 0 -c 0.96,0.5,0.09 $HOME/Pictures/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
-bindsym --release Shift+Print exec --no-startup-id "maim -s -p 0 -c 0.96,0.5,0.09 $HOME/Pictures/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
+#LOCKSCREEN
+# ----------------------------------------------------------------------------------------------------------------------
+# INITIAL LOAD PROGRAM
+# ----------------------------------------------------------------------------------------------------------------------
+# Do not use betterlockscreen --off N here: it sets DPMS Standby=N seconds and
+# leaves screens blanking almost immediately after unlock.
+exec --no-startup-id betterlockscreen -w blur
+exec --no-startup-id xset dpms 600 600 600
+bindsym Mod4+shift+e exec betterlockscreen -l blur
 
+# ----------------------------------------------------------------------------------------------------------------------
+# AUTOLOCK (1 minute idle → lock; kill old instances so exec_always does not stack)
+# ----------------------------------------------------------------------------------------------------------------------
+exec_always --no-startup-id sh -c 'killall xautolock 2>/dev/null; xautolock -time 1 -locker "betterlockscreen -l blur" -detectsleep'
+
+# ----------------------------------------------------------------------------------------------------------------------
+# BACKGROUND
+# ----------------------------------------------------------------------------------------------------------------------
+exec_always feh --bg-scale $HOME/Pictures/wallpaper1.jpg
+
+# ----------------------------------------------------------------------------------------------------------------------
+# AUTO LOAD SETUP MONITOR IN THE COMPUTER
+# ----------------------------------------------------------------------------------------------------------------------
+# autorandr on i3 reload; dock-kvm-watch recovers video after KVM switch (needs sudoers).
+exec_always --no-startup-id /home/jokerlight/.config/i3/scripts/autorandr-apply.sh
+exec_always --no-startup-id /home/jokerlight/.config/i3/scripts/dock-kvm-watch.sh
+
+#exec --no-startup-id $HOME/.config/i3-autodisplay/config.yml
+
+#######################################################################
+#LEGACY
+#######################################################################
+#INITIAL LOAD PROGRAM
+#exec_always --no-startup-id spotify
+#exec_always --no-startup-id google-chrome
+#exec_always --no-startup-id brightness-controller
+#SCREENSHOT
+#bindsym --release Print exec --no-startup-id "maim -p 0 -c 0.96,0.5,0.09 $HOME/Pictures/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
+#bindsym --release Mod4+Shift+Print exec --no-startup-id "maim -s -p 0 -c 0.96,0.5,0.09 $HOME/Pictures/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
+#MANUAL LOCK SCREEN
 #i3lock
 #bindsym Mod4+shift+x exec i3lock --color "#02080A"
-# lock i3
-#exec $HOME/.bin/scripts/lock.sh $HOME/Pictures/lock.png
-bindsym Mod4+Shift+x exec "$HOME/.bin/scripts/lock.sh $HOME/Pictures/lock.png; xset dpms force off"
-
-# background
-exec_always feh --bg-scale $HOME/Pictures/wallpaper.jpg
+#bindsym Mod4+Shift+x exec "$HOME/.bin/scripts/lock.sh $HOME/Pictures/lock.png; xset dpms force off"
 

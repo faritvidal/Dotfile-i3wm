@@ -54,15 +54,21 @@ sudo apt update && apt install -y macbuntu-os-icons-v1804 flat-remix-themes flat
 echo "+++++++++++++++++++++++++++++"
 echo "dependencies for i3lock"
 echo "+++++++++++++++++++++++++++++"
-sudo apt install -y scrot imagemagick
+sudo apt install -y scrot imagemagick i3lock xautolock autorandr x11-xserver-utils usbutils libnotify-bin
+echo "+++++++++++++++++++++++++++++"
+echo "Install betterlockscreen"
+echo "+++++++++++++++++++++++++++++"
+wget -qO /tmp/betterlockscreen-install.sh https://raw.githubusercontent.com/betterlockscreen/betterlockscreen/main/install.sh
+bash /tmp/betterlockscreen-install.sh system latest true
+cp $PWD/betterlockscreen/betterlockscreenrc $HOME/.config/ && sudo chown $USER:$USER $HOME/.config/betterlockscreenrc
 echo "+++++++++++++++++++++++++++++"
 echo "Download the new menu for i3wm"
 echo "+++++++++++++++++++++++++++++"
-mkdir -p $HOME/.bin/scripts
-cd $HOME/.bin/scripts/
-git clone https://github.com/tobi-wan-kenobi/bumblebee-status.git
-sudo chown $USER:$USER -R bumblebee-status
-cd -
+mkdir -p $HOME/.bin/scripts $HOME/.config/i3
+if [ ! -d $HOME/.config/i3/bumblebee-status ]; then
+	git clone https://github.com/tobi-wan-kenobi/bumblebee-status.git $HOME/.config/i3/bumblebee-status
+fi
+sudo chown $USER:$USER -R $HOME/.config/i3/bumblebee-status
 echo "+++++++++++++++++++++++++++++"
 echo "Copying the pictures"
 echo "+++++++++++++++++++++++++++++"
@@ -86,9 +92,22 @@ echo "+++++++++++++++++++++++++++++"
 echo "Copying i3wm Config File"
 echo "+++++++++++++++++++++++++++++"
 now=$(date +%Y-%m-%d)
-mv $HOME/.config/i3/config $HOME/.config/i3/config_bkp_$now
-cp $PWD/configFile/* $HOME/.config/i3/
-sudo chown $USER:$USER $HOME/.config/i3/config
+[ -f $HOME/.config/i3/config ] && mv $HOME/.config/i3/config $HOME/.config/i3/config_bkp_$now
+cp -r $PWD/configFile/* $HOME/.config/i3/
+chmod +x $HOME/.config/i3/scripts/*.sh
+sudo chown $USER:$USER -R $HOME/.config/i3
+echo "+++++++++++++++++++++++++++++"
+echo "Monitors: autorandr profiles + passwordless dock/KVM recovery"
+echo "+++++++++++++++++++++++++++++"
+mkdir -p $HOME/.config/autorandr
+cp -r $PWD/autorandr/* $HOME/.config/autorandr/
+sudo chown $USER:$USER -R $HOME/.config/autorandr
+sudo mkdir -p /etc/systemd/system/autorandr.service.d
+sudo cp $PWD/autorandr/systemd/autorandr.service.d/override.conf /etc/systemd/system/autorandr.service.d/override.conf
+sudo systemctl daemon-reload
+sudo cp $PWD/configFile/sudoers.d/dock-kvm-recover /etc/sudoers.d/dock-kvm-recover
+sudo chmod 440 /etc/sudoers.d/dock-kvm-recover
+sudo visudo -cf /etc/sudoers.d/dock-kvm-recover
 echo "+++++++++++++++++++++++++++++"
 echo "Finish"
 echo "+++++++++++++++++++++++++++++"
