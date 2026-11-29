@@ -1,115 +1,242 @@
-sudo#!/bin/bash -xe
-#design for ubuntu 18.04 fully tested
-#creted by Farit Vidal
-#created at :6-13-2019
-# script to install and configure all dependencies for use i3wm
-echo "+++++++++++++++++++++++++++++"
-echo "Installing dependencies"
-echo "+++++++++++++++++++++++++++++"
-sudo apt update && sudo apt upgrade -y 
-sudo apt install -y lightdm suckless-tools ssh blueman terminator wget git zsh i3 neofetch htop ncdu unrar geany thunar lxappearance xbacklight pavucontrol flameshot rofi compton feh arandr network-manager-openvpn python-pip xfonts-terminus
-echo "+++++++++++++++++++++++++++++"
-echo "Install dockly"
-echo "+++++++++++++++++++++++++++++"
-sudo apt install npm
-sudo npm install -g dockly
-echo "+++++++++++++++++++++++++++++"
-echo "install docker"
-echo "+++++++++++++++++++++++++++++"
-sudo apt-get remove docker docker-engine docker.io containerd runc -y
-sudo apt-get install -y apt-transport-https ca-certificates curl gnupg-agent software-properties-common
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-sudo apt-key fingerprint 0EBFCD88
-sudo add-apt-repository \
-   "deb [arch=amd64] https://download.docker.com/linux/ubuntu \
-   $(lsb_release -cs) \
-   stable"
-sudo apt-get update
-sudo apt-get install -y docker-ce docker-ce-cli containerd.io
-echo "+++++++++++++++++++++++++++++"
-echo "Add permission in docker"
-echo "+++++++++++++++++++++++++++++"
-usermod -aG docker $USER
-echo "+++++++++++++++++++++++++++++"
-echo "install networking plugin for the menu in i3wm"
-echo "+++++++++++++++++++++++++++++"
-pip install netifaces
-echo "+++++++++++++++++++++++++++++"
-echo "change shell for the user to zsh"
-echo "+++++++++++++++++++++++++++++"
-chsh --shell /bin/zsh $USER
-echo "+++++++++++++++++++++++++++++"
-echo "Installion Brightness Control for laptop"
-echo "+++++++++++++++++++++++++++++"
-sudo add-apt-repository ppa:apandada1/brightness-controller
-sudo apt-get update
-sudo apt-get install -y brightness-controller
-echo "+++++++++++++++++++++++++++++"
-echo "Themes and Icons"
-echo "+++++++++++++++++++++++++++++"
-sudo add-apt-repository ppa:noobslab/macbuntu
-sudo add-apt-repository ppa:noobslab/themes
-sudo add-apt-repository ppa:noobslab/icons
-sudo apt update && apt install -y macbuntu-os-icons-v1804 flat-remix-themes flat-remix-icons
-echo "+++++++++++++++++++++++++++++"
-echo "dependencies for i3lock"
-echo "+++++++++++++++++++++++++++++"
-sudo apt install -y scrot imagemagick i3lock xautolock autorandr x11-xserver-utils usbutils libnotify-bin
-echo "+++++++++++++++++++++++++++++"
-echo "Install betterlockscreen"
-echo "+++++++++++++++++++++++++++++"
-wget -qO /tmp/betterlockscreen-install.sh https://raw.githubusercontent.com/betterlockscreen/betterlockscreen/main/install.sh
-bash /tmp/betterlockscreen-install.sh system latest true
-cp $PWD/betterlockscreen/betterlockscreenrc $HOME/.config/ && sudo chown $USER:$USER $HOME/.config/betterlockscreenrc
-echo "+++++++++++++++++++++++++++++"
-echo "Download the new menu for i3wm"
-echo "+++++++++++++++++++++++++++++"
-mkdir -p $HOME/.bin/scripts $HOME/.config/i3
-if [ ! -d $HOME/.config/i3/bumblebee-status ]; then
-	git clone https://github.com/tobi-wan-kenobi/bumblebee-status.git $HOME/.config/i3/bumblebee-status
-fi
-sudo chown $USER:$USER -R $HOME/.config/i3/bumblebee-status
-echo "+++++++++++++++++++++++++++++"
-echo "Copying the pictures"
-echo "+++++++++++++++++++++++++++++"
-cp $PWD/images/* $HOME/Pictures/
-echo "+++++++++++++++++++++++++++++"
-echo "Copying scripts files"
-echo "+++++++++++++++++++++++++++++"
-cp $PWD/scripts/* $HOME/.bin/scripts/
-sudo chmod +x  $HOME/.bin/scripts/{lock.sh,i3exit} 
-sudo chown $USER:$USER $HOME/.bin/scripts/{lock.sh,i3exit}
-echo "+++++++++++++++++++++++++++++"
-echo "Copying rofi theme"
-echo "+++++++++++++++++++++++++++++"
-cp $PWD/rofi/* $HOME/ && sudo chown $USER:$USER $HOME/Adapta.rasi
-echo "+++++++++++++++++++++++++++++"
-echo "Copying Font files"
-echo "+++++++++++++++++++++++++++++"
-mkdir -p $HOME/.fonts
-cp $PWD/fonts/* $HOME/.fonts/ && sudo chown $USER:$USER $HOME/.fonts/*
-echo "+++++++++++++++++++++++++++++"
-echo "Copying i3wm Config File"
-echo "+++++++++++++++++++++++++++++"
-now=$(date +%Y-%m-%d)
-[ -f $HOME/.config/i3/config ] && mv $HOME/.config/i3/config $HOME/.config/i3/config_bkp_$now
-cp -r $PWD/configFile/* $HOME/.config/i3/
-chmod +x $HOME/.config/i3/scripts/*.sh
-sudo chown $USER:$USER -R $HOME/.config/i3
-echo "+++++++++++++++++++++++++++++"
-echo "Monitors: autorandr profiles + passwordless dock/KVM recovery"
-echo "+++++++++++++++++++++++++++++"
-mkdir -p $HOME/.config/autorandr
-cp -r $PWD/autorandr/* $HOME/.config/autorandr/
-sudo chown $USER:$USER -R $HOME/.config/autorandr
-sudo mkdir -p /etc/systemd/system/autorandr.service.d
-sudo cp $PWD/autorandr/systemd/autorandr.service.d/override.conf /etc/systemd/system/autorandr.service.d/override.conf
-sudo systemctl daemon-reload
-sudo cp $PWD/configFile/sudoers.d/dock-kvm-recover /etc/sudoers.d/dock-kvm-recover
-sudo chmod 440 /etc/sudoers.d/dock-kvm-recover
-sudo visudo -cf /etc/sudoers.d/dock-kvm-recover
-echo "+++++++++++++++++++++++++++++"
-echo "Finish"
-echo "+++++++++++++++++++++++++++++"
-sudo reboot
+#!/usr/bin/env bash
+# Installs and configures i3wm with the dotfiles in this repo.
+# Target: Ubuntu 20.04+ (written on 20.04). Created by Farit Vidal, 2019-06-13.
+#
+# Run as your normal user (NOT with sudo); it asks for sudo when needed:
+#   ./install_i3wm.sh [options]
+#
+# Options:
+#   --no-docker     skip Docker CE (and dockly)
+#   --no-themes     skip GTK/icon themes
+#   --no-monitors   skip autorandr profiles and dock/KVM recovery
+#   --no-zsh        do not change the login shell to zsh
+#   --no-upgrade    skip "apt upgrade"
+#   --reboot        reboot at the end without asking
+#   -h, --help      show this help
 
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+I3_DIR="$HOME/.config/i3"
+RECOVER_BIN=/usr/local/sbin/dock-kvm-recover.sh
+# Absolute home path hardcoded in the repo files; rewritten to $HOME on install.
+REPO_HOME=/home/jokerlight
+
+WITH_DOCKER=1 WITH_THEMES=1 WITH_MONITORS=1 WITH_ZSH=1 WITH_UPGRADE=1 REBOOT=ask
+
+usage() { sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
+
+for arg in "$@"; do
+	case "$arg" in
+		--no-docker)   WITH_DOCKER=0 ;;
+		--no-themes)   WITH_THEMES=0 ;;
+		--no-monitors) WITH_MONITORS=0 ;;
+		--no-zsh)      WITH_ZSH=0 ;;
+		--no-upgrade)  WITH_UPGRADE=0 ;;
+		--reboot)      REBOOT=yes ;;
+		-h|--help)     usage 0 ;;
+		*) echo "Unknown option: $arg" >&2; usage 1 ;;
+	esac
+done
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[1;33m[!] %s\033[0m\n' "$*" >&2; }
+die()  { printf '\033[1;31m[x] %s\033[0m\n' "$*" >&2; exit 1; }
+has()  { command -v "$1" >/dev/null 2>&1; }
+
+# Move an existing file/dir aside before replacing it.
+backup() {
+	if [ -e "$1" ] && [ ! -L "$1" ]; then
+		mv "$1" "$1.bak-$STAMP"
+		echo "    backup: $1.bak-$STAMP"
+	fi
+}
+
+# apt install only the packages that exist in this release, warn about the rest.
+apt_install() {
+	local pkg ok=() missing=()
+	for pkg in "$@"; do
+		if apt-cache show "$pkg" >/dev/null 2>&1; then ok+=("$pkg"); else missing+=("$pkg"); fi
+	done
+	[ ${#missing[@]} -eq 0 ] || warn "Not available, skipped: ${missing[*]}"
+	[ ${#ok[@]} -eq 0 ] || sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "${ok[@]}"
+}
+
+# Replace the repo's hardcoded home path with the current user's.
+fix_paths() { sed -i "s#${REPO_HOME}#${HOME}#g" "$@"; }
+
+# ---------------------------------------------------------------------------
+# Pre-flight
+# ---------------------------------------------------------------------------
+[ "$(id -u)" -ne 0 ] || die "Run as your normal user, without sudo: ./install_i3wm.sh"
+has apt-get || die "This script needs an apt based distro (Ubuntu/Debian)."
+. /etc/os-release
+[ "${ID:-}" = ubuntu ] || warn "Designed for Ubuntu; detected ${PRETTY_NAME:-unknown}. Continuing."
+
+sudo -v
+# Keep the sudo timestamp alive until the script ends.
+while true; do sudo -n true; sleep 60; kill -0 "$$" 2>/dev/null || exit; done 2>/dev/null &
+
+# ---------------------------------------------------------------------------
+# Packages
+# ---------------------------------------------------------------------------
+step "Updating system"
+sudo apt-get update
+[ "$WITH_UPGRADE" -eq 0 ] || sudo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y
+
+step "Installing base packages"
+apt_install \
+	i3 suckless-tools rofi feh arandr x11-xserver-utils xbacklight \
+	terminator thunar lxappearance pavucontrol flameshot blueman \
+	network-manager-gnome network-manager-openvpn xfonts-terminus fontconfig \
+	openssh-client git wget curl ca-certificates gnupg zsh \
+	htop ncdu neofetch unrar geany
+
+step "Installing status bar dependencies (bumblebee-status)"
+apt_install python3 python3-pip python3-psutil python3-netifaces python3-dbus python3-requests
+
+if [ ! -d "$I3_DIR/bumblebee-status/.git" ]; then
+	mkdir -p "$I3_DIR"
+	git clone --depth 1 https://github.com/tobi-wan-kenobi/bumblebee-status.git "$I3_DIR/bumblebee-status"
+else
+	git -C "$I3_DIR/bumblebee-status" pull --ff-only || warn "Could not update bumblebee-status"
+fi
+
+# ---------------------------------------------------------------------------
+# Lock screen: i3lock-color + betterlockscreen + xautolock
+# ---------------------------------------------------------------------------
+step "Installing lock screen (i3lock-color, betterlockscreen, xautolock)"
+apt_install xautolock imagemagick scrot bc
+if ! i3lock --version 2>&1 | grep -q 'Raymond Li'; then
+	apt_install autoconf gcc make pkg-config libpam0g-dev libcairo2-dev libfontconfig1-dev \
+		libxcb-composite0-dev libev-dev libx11-xcb-dev libxcb-xkb-dev libxcb-xinerama0-dev \
+		libxcb-randr0-dev libxcb-image0-dev libxcb-util0-dev libxcb-xrm-dev libxkbcommon-dev \
+		libxkbcommon-x11-dev libjpeg-dev
+	tmp="$(mktemp -d)"
+	git clone --depth 1 https://github.com/Raymo111/i3lock-color.git "$tmp/i3lock-color"
+	(cd "$tmp/i3lock-color" && ./install-i3lock-color.sh)
+	rm -rf "$tmp"
+fi
+if ! has betterlockscreen; then
+	tmp="$(mktemp -d)"
+	wget -qO "$tmp/install.sh" https://raw.githubusercontent.com/betterlockscreen/betterlockscreen/main/install.sh
+	sudo bash "$tmp/install.sh" system
+	rm -rf "$tmp"
+fi
+backup "$HOME/.config/betterlockscreenrc"
+install -Dm644 "$REPO_DIR/betterlockscreen/betterlockscreenrc" "$HOME/.config/betterlockscreenrc"
+
+# ---------------------------------------------------------------------------
+# Docker (optional)
+# ---------------------------------------------------------------------------
+if [ "$WITH_DOCKER" -eq 1 ]; then
+	step "Installing Docker CE"
+	sudo apt-get remove -y docker docker-engine docker.io containerd runc 2>/dev/null || true
+	sudo install -m 0755 -d /etc/apt/keyrings
+	curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor --yes -o /etc/apt/keyrings/docker.gpg
+	sudo chmod a+r /etc/apt/keyrings/docker.gpg
+	echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu ${VERSION_CODENAME} stable" \
+		| sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+	sudo apt-get update
+	apt_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+	sudo usermod -aG docker "$USER"
+
+	step "Installing dockly"
+	apt_install npm
+	sudo npm install -g dockly || warn "dockly install failed"
+fi
+
+# ---------------------------------------------------------------------------
+# Themes (optional)
+# ---------------------------------------------------------------------------
+if [ "$WITH_THEMES" -eq 1 ]; then
+	step "Installing Flat Remix themes and icons"
+	apt_install software-properties-common
+	sudo add-apt-repository -y ppa:daniruiz/flat-remix && sudo apt-get update \
+		&& apt_install flat-remix flat-remix-gtk \
+		|| warn "Flat Remix PPA not available for this release"
+fi
+
+# ---------------------------------------------------------------------------
+# Dotfiles
+# ---------------------------------------------------------------------------
+step "Copying wallpapers"
+mkdir -p "$HOME/Pictures"
+cp "$REPO_DIR"/images/* "$HOME/Pictures/"
+
+step "Copying fonts"
+mkdir -p "$HOME/.local/share/fonts"
+cp "$REPO_DIR"/fonts/* "$HOME/.local/share/fonts/"
+fc-cache -f >/dev/null
+
+step "Copying rofi theme"
+install -Dm644 "$REPO_DIR/rofi/Adapta.rasi" "$HOME/.config/rofi/themes/Adapta.rasi"
+
+step "Copying i3 config and scripts"
+mkdir -p "$I3_DIR"
+backup "$I3_DIR/config"
+backup "$I3_DIR/scripts"
+install -m644 "$REPO_DIR/configFile/config" "$I3_DIR/config"
+mkdir -p "$I3_DIR/scripts"
+install -m755 "$REPO_DIR"/configFile/scripts/*.sh "$I3_DIR/scripts/"
+fix_paths "$I3_DIR/config" "$I3_DIR"/scripts/*.sh
+
+# ---------------------------------------------------------------------------
+# Monitors: autorandr + dock/KVM recovery (optional)
+# ---------------------------------------------------------------------------
+if [ "$WITH_MONITORS" -eq 1 ]; then
+	step "Installing autorandr profiles and dock/KVM recovery"
+	apt_install autorandr usbutils libnotify-bin
+
+	backup "$HOME/.config/autorandr"
+	mkdir -p "$HOME/.config/autorandr"
+	cp -r "$REPO_DIR"/autorandr/* "$HOME/.config/autorandr/"
+
+	sudo install -Dm644 "$REPO_DIR/autorandr/systemd/autorandr.service.d/override.conf" \
+		/etc/systemd/system/autorandr.service.d/override.conf
+	sudo systemctl daemon-reload
+
+	# The recovery script runs as root without a password, so it must live in a
+	# root-owned path: a NOPASSWD rule on a file the user can edit is root access.
+	sudo install -o root -g root -m755 "$I3_DIR/scripts/dock-kvm-recover.sh" "$RECOVER_BIN"
+	rm -f "$I3_DIR/scripts/dock-kvm-recover.sh"
+	sed -i "s#${HOME}/.config/i3/scripts/dock-kvm-recover.sh#${RECOVER_BIN}#g" \
+		"$I3_DIR/config" "$I3_DIR"/scripts/*.sh
+
+	tmp="$(mktemp)"
+	printf '# Passwordless dock video recovery after a KVM switch (installed by Dotfile-i3wm)\n%s ALL=(root) NOPASSWD: %s\n' \
+		"$USER" "$RECOVER_BIN" >"$tmp"
+	if sudo visudo -cf "$tmp" >/dev/null; then
+		sudo install -o root -g root -m440 "$tmp" /etc/sudoers.d/dock-kvm-recover
+	else
+		warn "Generated sudoers rule is invalid; skipped"
+	fi
+	rm -f "$tmp"
+else
+	# Without the monitor tooling, drop the lines that would call it.
+	sed -i -E '/dock-kvm-(watch|recover)\.sh|autorandr-apply\.sh/s/^/#/' "$I3_DIR/config"
+fi
+
+step "Caching lock screen image"
+betterlockscreen -u "$HOME/Pictures/wallpaper1.jpg" --fx blur || warn "betterlockscreen cache failed"
+
+# ---------------------------------------------------------------------------
+# Shell
+# ---------------------------------------------------------------------------
+if [ "$WITH_ZSH" -eq 1 ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$(command -v zsh)" ]; then
+	step "Changing login shell to zsh"
+	sudo chsh --shell "$(command -v zsh)" "$USER"
+fi
+
+# ---------------------------------------------------------------------------
+step "Done"
+echo "Choose 'i3' on the login screen. Backups were saved with suffix .bak-$STAMP."
+[ "$WITH_MONITORS" -eq 0 ] || echo "Review monitor names in $I3_DIR/config and the autorandr profiles: they come from the author's machine."
+case "$REBOOT" in
+	yes) sudo reboot ;;
+	ask) read -r -p "Reboot now? [y/N] " ans || ans=n; [[ "$ans" =~ ^[yYsS]$ ]] && sudo reboot || true ;;
+esac
