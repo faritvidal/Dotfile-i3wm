@@ -92,7 +92,7 @@ step "Installing base packages"
 apt_install \
 	i3 suckless-tools rofi feh arandr x11-xserver-utils xbacklight \
 	terminator thunar lxappearance pavucontrol flameshot blueman \
-	network-manager-gnome network-manager-openvpn xfonts-terminus fontconfig \
+	network-manager-gnome network-manager-openvpn fonts-terminus xfonts-terminus fontconfig \
 	openssh-client git wget curl ca-certificates gnupg zsh \
 	htop ncdu neofetch unrar geany
 
