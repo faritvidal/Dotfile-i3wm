@@ -4,7 +4,7 @@
 # If monitors stay gone, briefly lift/reseat the laptop on the dock — that is
 # what dmesg shows as: undocked/docked "hotplug port replicator".
 #
-# sudoers (already installed):
+# Installed root-owned at /usr/local/sbin (sudoers NOPASSWD must not point at a user-writable file):
 #   jokerlight ALL=(root) NOPASSWD: .../dock-kvm-recover.sh
 
 export DISPLAY="${DISPLAY:-:0}"

@@ -8,7 +8,7 @@
 # dock is present but nothing shows up.
 
 APPLY="/home/jokerlight/.config/i3/scripts/autorandr-apply.sh"
-RECOVER="/home/jokerlight/.config/i3/scripts/dock-kvm-recover.sh"
+RECOVER="/usr/local/sbin/dock-kvm-recover.sh"
 WATCH="/home/jokerlight/.config/i3/scripts/dock-kvm-watch.sh"
 LOCKDIR="${XDG_RUNTIME_DIR:-/tmp}/dock-kvm-watch.lock"
 LOG="${XDG_RUNTIME_DIR:-/tmp}/dock-kvm-watch.log"

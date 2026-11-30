@@ -204,8 +204,6 @@ if [ "$WITH_MONITORS" -eq 1 ]; then
 	# root-owned path: a NOPASSWD rule on a file the user can edit is root access.
 	sudo install -o root -g root -m755 "$I3_DIR/scripts/dock-kvm-recover.sh" "$RECOVER_BIN"
 	rm -f "$I3_DIR/scripts/dock-kvm-recover.sh"
-	sed -i "s#${HOME}/.config/i3/scripts/dock-kvm-recover.sh#${RECOVER_BIN}#g" \
-		"$I3_DIR/config" "$I3_DIR"/scripts/*.sh
 
 	tmp="$(mktemp)"
 	printf '# Passwordless dock video recovery after a KVM switch (installed by Dotfile-i3wm)\n%s ALL=(root) NOPASSWD: %s\n' \

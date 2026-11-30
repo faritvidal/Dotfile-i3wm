@@ -1,7 +1,8 @@
-# Allow passwordless dock video recovery after KVM switch (usbreset + DRM detect).
-# Install:
-#   sudo cp /home/jokerlight/.config/i3/sudoers.d/dock-kvm-recover /etc/sudoers.d/dock-kvm-recover
-#   sudo chmod 440 /etc/sudoers.d/dock-kvm-recover
+# Passwordless dock video recovery after a KVM switch (usbreset + DRM detect).
+# The script must be root-owned: a NOPASSWD rule on a user-writable file is root access.
+# install_i3wm.sh generates this file for the installing user. Manual install:
+#   sudo install -o root -g root -m755 configFile/scripts/dock-kvm-recover.sh /usr/local/sbin/dock-kvm-recover.sh
+#   sudo install -o root -g root -m440 configFile/sudoers.d/dock-kvm-recover /etc/sudoers.d/dock-kvm-recover
 #   sudo visudo -cf /etc/sudoers.d/dock-kvm-recover
 
-jokerlight ALL=(root) NOPASSWD: /home/jokerlight/.config/i3/scripts/dock-kvm-recover.sh
+jokerlight ALL=(root) NOPASSWD: /usr/local/sbin/dock-kvm-recover.sh

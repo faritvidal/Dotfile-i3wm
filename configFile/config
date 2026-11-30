@@ -334,7 +334,7 @@ set $mode_system System [d]ark [l]ock [a]utorandr [e]logout, [s]uspend, [h]ibern
 mode "$mode_system" {
     bindsym d exec --no-startup-id xset dpms force off, mode "default"
     bindsym l mode "default", exec betterlockscreen -l blur
-    bindsym a mode "default", exec --no-startup-id /home/jokerlight/.config/i3/scripts/dock-kvm-recover.sh
+    bindsym a mode "default", exec --no-startup-id /usr/local/sbin/dock-kvm-recover.sh
     bindsym e mode "default", exec --no-startup-id i3-msg exit, mode "default"
     bindsym s mode "default", exec --no-startup-id $Locker && systemctl suspend, mode "default"
     bindsym h mode "default", exec --no-startup-id $Locker && systemctl hibernate, mode "default"

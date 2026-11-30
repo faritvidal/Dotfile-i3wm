@@ -14,7 +14,7 @@ SETTLE=2
 # Above this gap between ticks the machine was suspended, so re-apply blindly.
 RESUME_GAP=$((POLL * 3))
 
-RECOVER="/home/jokerlight/.config/i3/scripts/dock-kvm-recover.sh"
+RECOVER="/usr/local/sbin/dock-kvm-recover.sh"
 FORCED_FLAG=""
 # Forcing a dead connector on makes the kernel read the EDID over AUX and X
 # believe a monitor is there, but on this dock the stream never reaches the
