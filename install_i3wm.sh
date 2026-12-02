@@ -9,7 +9,7 @@
 #   --no-docker     skip Docker CE (and dockly)
 #   --no-themes     skip GTK/icon themes
 #   --no-monitors   skip autorandr profiles and dock/KVM recovery
-#   --no-zsh        do not change the login shell to zsh
+#   --no-zsh        skip zsh, oh-my-zsh, powerlevel10k, Nerd Font and colorls
 #   --no-upgrade    skip "apt upgrade"
 #   --reboot        reboot at the end without asking
 #   -h, --help      show this help
@@ -223,11 +223,57 @@ step "Caching lock screen image"
 betterlockscreen -u "$HOME/Pictures/wallpaper1.jpg" --fx blur || warn "betterlockscreen cache failed"
 
 # ---------------------------------------------------------------------------
-# Shell
+# Shell: zsh + oh-my-zsh + powerlevel10k + plugins + colorls (optional)
 # ---------------------------------------------------------------------------
-if [ "$WITH_ZSH" -eq 1 ] && [ "$(getent passwd "$USER" | cut -d: -f7)" != "$(command -v zsh)" ]; then
-	step "Changing login shell to zsh"
-	sudo chsh --shell "$(command -v zsh)" "$USER"
+# Clone a git repo, or update it if it is already there.
+clone_or_pull() {
+	if [ -d "$2/.git" ]; then
+		git -C "$2" pull --ff-only -q || warn "Could not update $2"
+	else
+		git clone --depth 1 "$1" "$2"
+	fi
+}
+
+if [ "$WITH_ZSH" -eq 1 ]; then
+	step "Installing oh-my-zsh"
+	apt_install zsh ruby-full build-essential
+	ZSH_DIR="$HOME/.oh-my-zsh"
+	ZSH_CUSTOM="$ZSH_DIR/custom"
+	if [ ! -d "$ZSH_DIR" ]; then
+		tmp="$(mktemp)"
+		curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh -o "$tmp"
+		# Unattended: do not start zsh, do not chsh (done below), keep ~/.zshrc.
+		RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh "$tmp" --unattended
+		rm -f "$tmp"
+	fi
+
+	step "Installing powerlevel10k and zsh plugins"
+	clone_or_pull https://github.com/romkatv/powerlevel10k.git "$ZSH_CUSTOM/themes/powerlevel10k"
+	clone_or_pull https://github.com/zsh-users/zsh-autosuggestions "$ZSH_CUSTOM/plugins/zsh-autosuggestions"
+	clone_or_pull https://github.com/zsh-users/zsh-syntax-highlighting "$ZSH_CUSTOM/plugins/zsh-syntax-highlighting"
+
+	step "Installing MesloLGS NF (Nerd Font recommended by powerlevel10k)"
+	FONT_DIR="$HOME/.local/share/fonts/MesloLGS-NF"
+	mkdir -p "$FONT_DIR"
+	for style in Regular Bold Italic "Bold Italic"; do
+		f="MesloLGS NF $style.ttf"
+		[ -f "$FONT_DIR/$f" ] || wget -qO "$FONT_DIR/$f" \
+			"https://github.com/romkatv/powerlevel10k-media/raw/master/${f// /%20}" \
+			|| warn "Could not download $f"
+	done
+	fc-cache -f >/dev/null
+
+	step "Installing colorls"
+	has colorls || sudo gem install colorls || warn "colorls install failed"
+
+	step "Copying .zshrc"
+	backup "$HOME/.zshrc"
+	install -m644 "$REPO_DIR/zsh/.zshrc" "$HOME/.zshrc"
+
+	if [ "$(getent passwd "$USER" | cut -d: -f7)" != "$(command -v zsh)" ]; then
+		step "Changing login shell to zsh"
+		sudo chsh --shell "$(command -v zsh)" "$USER"
+	fi
 fi
 
 # ---------------------------------------------------------------------------
