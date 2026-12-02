@@ -18,6 +18,8 @@ fresh Ubuntu.
 | Wallpaper | feh |
 | Screenshots | flameshot |
 | Tray | nm-applet, blueman-applet |
+| Shell | zsh + [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh), theme [powerlevel10k](https://github.com/romkatv/powerlevel10k), plugins [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) and [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting), `ls` with [colorls](https://github.com/athityakumar/colorls) |
+| Terminal font | MesloLGS NF (Nerd Font, needed by powerlevel10k and colorls) |
 
 ## Requirements
 
@@ -43,7 +45,7 @@ Optional flags:
 | `--no-docker` | skip Docker CE and dockly |
 | `--no-themes` | skip Flat Remix GTK/icon themes |
 | `--no-monitors` | skip autorandr profiles and dock/KVM recovery |
-| `--no-zsh` | keep your current login shell |
+| `--no-zsh` | skip zsh, oh-my-zsh, powerlevel10k, Nerd Font and colorls, and keep your current shell |
 | `--no-upgrade` | skip `apt upgrade` |
 | `--reboot` | reboot at the end without asking |
 
@@ -67,6 +69,7 @@ The installer is safe to run again: existing files are moved aside with a
 | `rofi/Adapta.rasi` | `~/.config/rofi/themes/Adapta.rasi` |
 | `images/` | `~/Pictures/` (`wallpaper1.jpg` is the background and lock image) |
 | `fonts/` | `~/.local/share/fonts/` |
+| `zsh/.zshrc` | `~/.zshrc` |
 | `scripts/` | legacy `i3exit` / `lock.sh`, no longer used by the config |
 
 ## Key bindings
@@ -102,6 +105,12 @@ Some values come from my hardware and will not match yours:
   `~/.config/i3/config`, under `#monitor`. List yours with `xrandr --query`.
 - **autorandr profiles**: they match my monitors' EDIDs. Recreate them with
   your monitors connected, for example `autorandr --save docked --force`.
+- **Terminal font**: set your terminal to `MesloLGS NF`, or the
+  powerlevel10k prompt and colorls icons show as empty boxes. In Terminator:
+  right click > Preferences > Profiles > uncheck "Use the system fixed width
+  font" and choose `MesloLGS NF Regular`.
+- **Private shell settings** (NAS mounts, aliases with IPs...) go in
+  `~/.zshrc.local`, which `.zshrc` loads if it exists and is not in this repo.
 - **Bar modules** (`spotify`, `battery`, ...) in the `bar { status_command ... }`
   block.
 
