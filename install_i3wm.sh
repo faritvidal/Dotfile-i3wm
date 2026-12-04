@@ -196,8 +196,13 @@ if [ "$WITH_MONITORS" -eq 1 ]; then
 	mkdir -p "$HOME/.config/autorandr"
 	cp -r "$REPO_DIR"/autorandr/* "$HOME/.config/autorandr/"
 
-	sudo install -Dm644 "$REPO_DIR/autorandr/systemd/autorandr.service.d/override.conf" \
-		/etc/systemd/system/autorandr.service.d/override.conf
+	# autorandr's own udev hook re-applies a layout on every DRM event. On an
+	# MST dock behind a KVM those modesets land while the kernel is still
+	# enumerating the MST tree and leave the monitors undetected until the
+	# laptop is reseated. dock-kvm-watch.sh applies the layout once the tree
+	# has settled, so the hook is masked rather than tuned.
+	sudo rm -f /etc/systemd/system/autorandr.service.d/override.conf
+	sudo systemctl mask autorandr.service
 	sudo systemctl daemon-reload
 
 	# The recovery script runs as root without a password, so it must live in a
