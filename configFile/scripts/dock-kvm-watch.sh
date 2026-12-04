@@ -155,7 +155,17 @@ evaluate() {
 
 	if [ "$mode" = force ]; then
 		log "force (externals=$ext)"
-		if [ "$ext" -gt 0 ]; then "$APPLY" >/dev/null 2>&1; else apply_mobile; fi
+		if [ "$ext" -gt 0 ]; then
+			if [ "$KVM_AWAY" -eq 1 ]; then
+				kvm_back
+				kvm_return_cycle
+			fi
+			"$APPLY" >/dev/null 2>&1
+		elif dock_present; then
+			kvm_away
+		else
+			apply_mobile
+		fi
 		was_ext=0
 		[ "$ext" -gt 0 ] && was_ext=1
 		return 0
@@ -202,7 +212,12 @@ evaluate() {
 		sleep "$SETTLE"
 		ext=$(external_connected)
 		if [ "${ext:-0}" -gt 0 ]; then
-			log "externals appeared ($ext) -> autorandr"
+			if [ "$KVM_AWAY" -eq 1 ]; then
+				kvm_back
+				kvm_return_cycle
+			else
+				log "externals appeared ($ext) -> autorandr"
+			fi
 			"$APPLY" >/dev/null 2>&1
 			was_ext=1
 		fi
@@ -210,11 +225,80 @@ evaluate() {
 		sleep "$SETTLE"
 		ext=$(external_connected)
 		if [ "${ext:-0}" -eq 0 ]; then
-			log "externals gone -> mobile"
-			apply_mobile
+			if dock_present; then
+				kvm_away
+			else
+				log "externals gone, dock ausente -> mobile"
+				kvm_back
+				apply_mobile
+			fi
 			was_ext=0
 		fi
 	fi
+}
+
+# KVM switched to another PC: the dock (USB 17ef:1011/1012) is still here but
+# the MST monitors vanished. Turning their outputs off now makes i915 tear down
+# MST payloads on a sink that is gone ("Failed to get ACT after 3000ms"), which
+# corrupts the MST topology manager; on return it then fails with "Sending link
+# address failed with -5" and only a reseat recovers. So leave the layout alone
+# and keep DPMS from blanking (which also tears the streams down) until the
+# monitors return. Keyboard and mouse go with the KVM, so nobody uses this
+# laptop in the meantime.
+KVM_AWAY=0
+kvm_away() {
+	[ "$KVM_AWAY" -eq 1 ] && return 0
+	KVM_AWAY=1
+	log "externals gone, dock presente -> KVM fuera: sin tocar layout, DPMS off"
+	/usr/bin/xset -dpms >/dev/null 2>&1 || true
+	workspaces_to_laptop
+}
+
+# Same visible result as the old "mobile" (every workspace on the panel) but
+# done in i3 only: the X outputs stay enabled, so no MST teardown happens. On
+# return the mobile -> docked cycle puts each workspace back on its monitor via
+# the "workspace N output ..." assignments in the i3 config.
+LAPTOP_OUTPUT=eDP-1
+workspaces_to_laptop() {
+	cmds=$(i3-msg -t get_workspaces 2>/dev/null | python3 -c '
+import json, sys
+out = sys.argv[1]
+ws = json.load(sys.stdin)
+focused = next((w["name"] for w in ws if w["focused"]), None)
+cmds = []
+for w in ws:
+    if w["output"] != out:
+        n = w["name"].replace("\"", "\\\"")
+        cmds.append("workspace --no-auto-back-and-forth \"%s\"; move workspace to output %s" % (n, out))
+if cmds and focused:
+    cmds.append("workspace --no-auto-back-and-forth \"%s\"" % focused.replace("\"", "\\\""))
+print("; ".join(cmds))
+' "$LAPTOP_OUTPUT" 2>/dev/null)
+	[ -n "$cmds" ] || return 0
+	i3-msg "$cmds" >/dev/null 2>&1 || true
+	log "workspaces movidos a $LAPTOP_OUTPUT"
+}
+
+kvm_back() {
+	[ "$KVM_AWAY" -eq 1 ] || return 0
+	KVM_AWAY=0
+	log "KVM de vuelta: DPMS on"
+	/usr/bin/xset +dpms >/dev/null 2>&1 || true
+	/usr/bin/xset dpms 600 600 600 >/dev/null 2>&1 || true
+}
+
+# Back from the KVM the kernel rebuilds the MST tree with fresh connectors, but
+# X still holds the old layout, so autorandr sees "docked" as already applied
+# and never modesets: monitors detected, no picture. Wait until the MST probe
+# settles (its AUX NAKs last ~8s), then drop to eDP-only and re-apply, which is
+# exactly the manual "autorandr mobile" + docked that recovers it. Doing it now,
+# with the sinks present, tears the streams down cleanly (no ACT timeout).
+KVM_RETURN_SETTLE=8
+kvm_return_cycle() {
+	log "KVM de vuelta: esperando ${KVM_RETURN_SETTLE}s y ciclando mobile -> docked"
+	sleep "$KVM_RETURN_SETTLE"
+	/usr/bin/autorandr --load mobile --force >/dev/null 2>&1 || true
+	sleep 2
 }
 
 was_ext=0

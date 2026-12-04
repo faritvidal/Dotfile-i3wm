@@ -64,7 +64,6 @@ The installer is safe to run again: existing files are moved aside with a
 | `configFile/scripts/dock-kvm-recover.sh` | `/usr/local/sbin/dock-kvm-recover.sh` (root-owned) |
 | `configFile/sudoers.d/dock-kvm-recover` | reference only; the installer generates `/etc/sudoers.d/dock-kvm-recover` for your user |
 | `autorandr/` | `~/.config/autorandr/` (profiles `docked`, `kvm`, `laptop`, `mobile`) |
-| `autorandr/systemd/autorandr.service.d/override.conf` | `/etc/systemd/system/autorandr.service.d/override.conf` |
 | `betterlockscreen/betterlockscreenrc` | `~/.config/betterlockscreenrc` |
 | `rofi/Adapta.rasi` | `~/.config/rofi/themes/Adapta.rasi` |
 | `images/` | `~/Pictures/` (`wallpaper1.jpg` is the background and lock image) |
@@ -90,10 +89,23 @@ The installer is safe to run again: existing files are moved aside with a
 
 On every i3 start or reload, `autorandr-apply.sh` loads the autorandr
 profile matching the connected monitors and `dock-kvm-watch.sh` watches for
-KVM switches. When the dock's monitors don't come back after a switch, it
-runs `dock-kvm-recover.sh` (USB reset of the dock plus a DRM re-detect). That
-needs root, so the installer adds a passwordless `sudo` rule limited to that
-one script, installed root-owned in `/usr/local/sbin`.
+KVM switches:
+
+- **Switching away** (monitors gone, dock still present): the X layout is left
+  alone and DPMS is paused, and every workspace is moved to the laptop panel
+  in i3 only. Turning the MST outputs off with their monitors already gone
+  corrupts i915's MST state (`Failed to get ACT`), and only reseating the
+  laptop recovered it.
+- **Switching back**: it waits for the MST tree to settle, then cycles
+  `mobile` → `docked` so X modesets the new connectors and i3 puts each
+  workspace back on its monitor.
+
+autorandr's own udev hook (`autorandr.service`) is masked by the installer:
+it re-applied a layout on every DRM event, in the middle of MST enumeration.
+
+`dock-kvm-recover.sh` (USB reset of the dock plus a DRM re-detect) stays as a
+manual tool. It needs root, so the installer adds a passwordless `sudo` rule
+limited to that one script, installed root-owned in `/usr/local/sbin`.
 
 You can also trigger it by hand with `Mod+Shift+r`, or with `a` in the power menu.
 
