@@ -156,6 +156,8 @@ assign [class="^firefox"]→ $workspace1
 assign [class="^JDownloader"]→ $workspace1
 assign [class="^Google-chrome"]→ $workspace2
 assign [class="^Cursor"]→ $workspace6
+# VS Code (class "com.microsoft.VSCode" in recent builds, "Code" in older ones)
+assign [class="(?i)^(code|com\.microsoft\.vscode)$"]→ $workspace4
 assign [class="^Nautilus"]→ $workspace5
 assign [class="^Thunar"]→ $workspace5
 assign [class="^Arandr"]→ $workspace9 
@@ -178,6 +180,8 @@ set $monkvm "DP-2"
 
 workspace $workspace1  output $mon3 $monkvm $mon1
 workspace $workspace2  output $mon2 $monkvm $mon1
+# VS Code (ws4) shares the monitor with Nautilus (ws5)
+workspace $workspace4  output $mon2 $monkvm $mon1
 workspace $workspace5  output $mon2 $monkvm $mon1
 workspace $workspace6  output $mon2
 workspace $workspace8  output $mon1
