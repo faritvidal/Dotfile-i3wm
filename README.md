@@ -17,6 +17,7 @@ fresh Ubuntu.
 | Monitors | autorandr profiles + scripts that recover the dock's monitors after a KVM switch |
 | Wallpaper | feh |
 | Screenshots | flameshot |
+| Logitech keys | [Solaar](https://github.com/pwr-Solaar/Solaar): MX Keys screenshot key opens flameshot, calculator key opens gnome-calculator |
 | Tray | nm-applet, blueman-applet |
 | Shell | zsh + [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh), theme [powerlevel10k](https://github.com/romkatv/powerlevel10k), plugins [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) and [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting), `ls` with [colorls](https://github.com/athityakumar/colorls) |
 | Terminal font | MesloLGS NF (Nerd Font, needed by powerlevel10k and colorls) |
@@ -46,6 +47,7 @@ Optional flags:
 | `--no-themes` | skip Flat Remix GTK/icon themes |
 | `--no-monitors` | skip autorandr profiles and dock/KVM recovery |
 | `--no-zsh` | skip zsh, oh-my-zsh, powerlevel10k, Nerd Font and colorls, and keep your current shell |
+| `--no-solaar` | skip Solaar and the Logitech key rules |
 | `--no-upgrade` | skip `apt upgrade` |
 | `--reboot` | reboot at the end without asking |
 
@@ -65,6 +67,7 @@ The installer is safe to run again: existing files are moved aside with a
 | `configFile/sudoers.d/dock-kvm-recover` | reference only; the installer generates `/etc/sudoers.d/dock-kvm-recover` for your user |
 | `autorandr/` | `~/.config/autorandr/` (profiles `docked`, `kvm`, `laptop`, `mobile`) |
 | `betterlockscreen/betterlockscreenrc` | `~/.config/betterlockscreenrc` |
+| `solaar/rules.yaml` | `~/.config/solaar/rules.yaml` |
 | `rofi/Adapta.rasi` | `~/.config/rofi/themes/Adapta.rasi` |
 | `images/` | `~/Pictures/` (`wallpaper1.jpg` is the background and lock image) |
 | `fonts/` | `~/.local/share/fonts/` |
@@ -84,6 +87,37 @@ The installer is safe to run again: existing files are moved aside with a
 | `Mod+Shift+r` | refresh monitors, then restart i3 |
 | `Mod+Shift+c` | reload config |
 | `Mod+P` | power menu: `[d]`ark, `[l]`ock, `[a]`utorandr recovery, `[e]`logout, `[s]`uspend, `[h]`ibernate, `[r]`eboot, `[p]`oweroff |
+
+## Logitech MX Keys: screenshot and calculator keys
+
+Logitech Options+ does not exist for Linux, so [Solaar](https://github.com/pwr-Solaar/Solaar)
+takes its place.
+
+The MX Keys screenshot key (next to the calculator key) does not send `Print`:
+the keyboard sends **Super+Shift+4**, the macOS screenshot shortcut, which i3
+uses to move the window to workspace 4. Solaar *diverts* the key, so the
+keyboard reports it to Solaar instead, and `solaar/rules.yaml` runs:
+
+| Key | Runs |
+|---|---|
+| Screen Capture | `flameshot gui` |
+| Calculator | `gnome-calculator` |
+
+`Super+Shift+4` typed by hand still moves the window to workspace 4.
+
+i3 starts Solaar through `~/.config/i3/scripts/solaar-start.sh`. On start
+Solaar re-applies `~/.config/solaar/config.yaml` to the keyboard, and a key
+saved there as `Regular` undoes the diversion. The script marks both keys as
+diverted (ids `10` and `266` in `divert-keys`) before starting Solaar.
+
+The installer adds the `ppa:solaar-unifying/stable` PPA, because Ubuntu 20.04
+ships Solaar 1.0.1, which has no rules, and installs `python3-evdev`, which
+its rules engine needs (without it `solaar` fails with
+`No module named 'evdev'`). After installing, replug the Logitech receiver or
+reboot so the udev permissions apply.
+
+Solaar must be running for the keys to work: if you close it, the screenshot
+key sends Super+Shift+4 again.
 
 ## Monitors (laptop / dock / KVM)
 

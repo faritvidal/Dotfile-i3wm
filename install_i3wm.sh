@@ -10,6 +10,7 @@
 #   --no-themes     skip GTK/icon themes
 #   --no-monitors   skip autorandr profiles and dock/KVM recovery
 #   --no-zsh        skip zsh, oh-my-zsh, powerlevel10k, Nerd Font and colorls
+#   --no-solaar     skip Solaar (Logitech keyboard keys: screenshot, calculator)
 #   --no-upgrade    skip "apt upgrade"
 #   --reboot        reboot at the end without asking
 #   -h, --help      show this help
@@ -23,7 +24,7 @@ RECOVER_BIN=/usr/local/sbin/dock-kvm-recover.sh
 # Absolute home path hardcoded in the repo files; rewritten to $HOME on install.
 REPO_HOME=/home/jokerlight
 
-WITH_DOCKER=1 WITH_THEMES=1 WITH_MONITORS=1 WITH_ZSH=1 WITH_UPGRADE=1 REBOOT=ask
+WITH_DOCKER=1 WITH_THEMES=1 WITH_MONITORS=1 WITH_ZSH=1 WITH_SOLAAR=1 WITH_UPGRADE=1 REBOOT=ask
 
 usage() { sed -n '2,/^$/s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
 
@@ -33,6 +34,7 @@ for arg in "$@"; do
 		--no-themes)   WITH_THEMES=0 ;;
 		--no-monitors) WITH_MONITORS=0 ;;
 		--no-zsh)      WITH_ZSH=0 ;;
+		--no-solaar)   WITH_SOLAAR=0 ;;
 		--no-upgrade)  WITH_UPGRADE=0 ;;
 		--reboot)      REBOOT=yes ;;
 		-h|--help)     usage 0 ;;
@@ -184,6 +186,28 @@ install -m644 "$REPO_DIR/configFile/config" "$I3_DIR/config"
 mkdir -p "$I3_DIR/scripts"
 install -m755 "$REPO_DIR"/configFile/scripts/*.sh "$I3_DIR/scripts/"
 fix_paths "$I3_DIR/config" "$I3_DIR"/scripts/*.sh
+
+# ---------------------------------------------------------------------------
+# Logitech keys with Solaar (optional)
+# ---------------------------------------------------------------------------
+# The MX Keys "Screen Capture" key sends Super+Shift+4 (macOS shortcut), which
+# i3 uses to move the window to workspace 4. Solaar diverts that key and the
+# "Calculator" key and runs the rules in ~/.config/solaar/rules.yaml.
+# Ubuntu 20.04's solaar (1.0.1) has no rules, so it comes from the official PPA;
+# python3-evdev is needed by its rules engine and the PPA package may miss it.
+if [ "$WITH_SOLAAR" -eq 1 ]; then
+	step "Installing Solaar (Logitech screenshot and calculator keys)"
+	apt_install software-properties-common gnome-calculator
+	sudo add-apt-repository -y ppa:solaar-unifying/stable && sudo apt-get update \
+		|| warn "Solaar PPA not available; using the distro package (no rules on 20.04)"
+	apt_install solaar python3-evdev
+
+	backup "$HOME/.config/solaar/rules.yaml"
+	install -Dm644 "$REPO_DIR/solaar/rules.yaml" "$HOME/.config/solaar/rules.yaml"
+	echo "    Replug the Logitech receiver (or reboot) so the udev permissions apply."
+else
+	sed -i '/solaar-start.sh/d' "$I3_DIR/config"
+fi
 
 # ---------------------------------------------------------------------------
 # Monitors: autorandr + dock/KVM recovery (optional)
