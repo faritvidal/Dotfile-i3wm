@@ -358,6 +358,10 @@ bindsym Mod4+P mode "$mode_system"
 exec_always --no-startup-id nm-applet
 exec_always --no-startup-id blueman-applet
 exec_always --no-startup-id flameshot
+
+# Solaar: MX Keys "Screen Capture" key -> flameshot gui, "Calculator" -> gnome-calculator
+# (rules in ~/.config/solaar/rules.yaml; the script keeps both keys diverted)
+exec --no-startup-id /home/jokerlight/.config/i3/scripts/solaar-start.sh
 exec --no-startup-id ~/.config/i3/scripts/usage-monitor-autostart.sh
 # exec_always --no-startup-id compton
 
