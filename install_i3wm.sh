@@ -94,7 +94,7 @@ step "Installing base packages"
 apt_install \
 	i3 suckless-tools rofi feh arandr x11-xserver-utils xbacklight \
 	terminator thunar lxappearance pavucontrol flameshot blueman \
-	network-manager-gnome network-manager-openvpn fonts-terminus xfonts-terminus fontconfig \
+	network-manager-gnome network-manager-openvpn libnotify-bin fonts-terminus xfonts-terminus fontconfig \
 	openssh-client git wget curl ca-certificates gnupg zsh \
 	htop ncdu neofetch unrar geany
 
@@ -186,6 +186,12 @@ install -m644 "$REPO_DIR/configFile/config" "$I3_DIR/config"
 mkdir -p "$I3_DIR/scripts"
 install -m755 "$REPO_DIR"/configFile/scripts/*.sh "$I3_DIR/scripts/"
 fix_paths "$I3_DIR/config" "$I3_DIR"/scripts/*.sh
+
+# nm-applet shows "Disconnected / Network" every time Docker removes one of its
+# bridges; net-notify.sh (started by the i3 config) shows these instead, with
+# the interface name and "Docker" when it is one of Docker's.
+gsettings set org.gnome.nm-applet disable-disconnected-notifications true \
+	|| warn "Could not turn off nm-applet disconnect notifications (no D-Bus session?)"
 
 # ---------------------------------------------------------------------------
 # Logitech keys with Solaar (optional)

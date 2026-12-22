@@ -19,6 +19,7 @@ fresh Ubuntu.
 | Screenshots | flameshot |
 | Logitech keys | [Solaar](https://github.com/pwr-Solaar/Solaar): MX Keys screenshot key opens flameshot, calculator key opens gnome-calculator |
 | Tray | nm-applet, blueman-applet |
+| Network notifications | `net-notify.sh`: names the interface on disconnect and labels Docker's networks, instead of nm-applet's generic "Disconnected" |
 | Shell | zsh + [oh-my-zsh](https://github.com/ohmyzsh/ohmyzsh), theme [powerlevel10k](https://github.com/romkatv/powerlevel10k), plugins [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) and [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting), `ls` with [colorls](https://github.com/athityakumar/colorls) |
 | Terminal font | MesloLGS NF (Nerd Font, needed by powerlevel10k and colorls) |
 
@@ -118,6 +119,38 @@ reboot so the udev permissions apply.
 
 Solaar must be running for the keys to work: if you close it, the screenshot
 key sends Super+Shift+4 again.
+
+## Network notifications (Docker)
+
+Docker creates a bridge (`br-*`) and a `veth` pair for every network and
+container, and removes them when they stop. NetworkManager tracks those
+interfaces, so nm-applet showed a plain **Disconnected / Network**
+notification every time Docker removed one, while the wifi was still up.
+
+The installer turns those nm-applet notifications off:
+
+```sh
+gsettings set org.gnome.nm-applet disable-disconnected-notifications true
+```
+
+and i3 starts `~/.config/i3/scripts/net-notify.sh` instead. It reads
+`nmcli monitor` and shows:
+
+| Event | Notification |
+|---|---|
+| Docker removes a network (`br-*`, `docker0`) | low urgency, **Docker: red eliminada**, with the network name and bridge (`mi-red (br-05e6ff161ad5)`) |
+| Docker removes a `veth` (container stopped) | nothing |
+| Wifi or ethernet disconnects | critical, **Desconectado: wlp3s0** |
+
+nm-applet's connect notifications and tray icon stay as they were. Only one
+copy of the script runs: on `Mod+Shift+r` the new one stops the previous one.
+
+To go back to nm-applet's notifications, remove the `net-notify.sh` line from
+`~/.config/i3/config` and run
+`gsettings set org.gnome.nm-applet disable-disconnected-notifications false`.
+To stop seeing Docker's networks at all, tell NetworkManager to leave them
+unmanaged (`unmanaged-devices=interface-name:docker*;interface-name:br-*;interface-name:veth*`
+in `/etc/NetworkManager/conf.d/`).
 
 ## Monitors (laptop / dock / KVM)
 
