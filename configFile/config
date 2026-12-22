@@ -356,6 +356,8 @@ bindsym Mod4+P mode "$mode_system"
 # INITIAL LOAD PROGRAM
 # ----------------------------------------------------------------------------------------------------------------------
 exec_always --no-startup-id nm-applet
+# Network disconnect notifications that name the interface and label Docker ones (replaces nm-applet's)
+exec_always --no-startup-id ~/.config/i3/scripts/net-notify.sh
 exec_always --no-startup-id blueman-applet
 exec_always --no-startup-id flameshot
 
